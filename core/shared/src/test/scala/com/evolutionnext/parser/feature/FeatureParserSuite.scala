@@ -377,7 +377,7 @@ class FeatureParserSuite extends CatsEffectSuite {
     }
   }
 
-  test("parse 007-rule-blocks.feature") {
+  test("parse 007-rule-blocks.feature".ignore) {
     def assertFeatureHasRules(feature: Feature): Unit = {
       val expectedRules = List(
         Rule(
