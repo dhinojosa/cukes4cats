@@ -29,19 +29,26 @@ import com.evolutionnext.parser.scenario.ScenarioParser.scenario
 import com.evolutionnext.parser.scenariooutline.ScenarioOutlineParser.scenarioOutline
 
 object RuleParser {
-  private val ruleString: P[String] =
-    wsp.rep0.void.with1 *> P.string("Rule:").void *> wsp.rep0 *> text <* wsp.rep0.void
 
+  private val ruleHeader: P[String] =
+    (wsp.rep0.void.with1 *>
+      P.string("Rule:").void *>
+      wsp.rep0.void *>
+      text.map(_.trim) <*
+      endOfLine).withContext(RuleError.HeaderContext)
   /*
    * There is an ordering restriction: all feature-level scenarios must appear before the first Rule.
    * Once a Rule begins, you cannot return to feature-level scenarios.
    */
   private val ruleElement: P[FeatureElement] =
-    scenarioOutline.backtrack.orElse(scenario)
+    scenarioOutline.backtrack.orElse(scenario).withContext("rule-element") <* endOfLine.rep0
 
-  private[parser] val rule: P[Rule] =
-    ((ruleString <* (cr | lf).rep.void) ~ ruleElement.rep).map {
+  private[parser] val rule: P[Rule] = {
+    ((ruleHeader <* endOfLine.rep0) ~ ruleElement
+      .rep
+      .withContext(RuleError.BodyContext) <* endOfLineOrInput).map {
       case (title, featureElements) =>
         Rule(title, featureElements)
     }
+  }
 }
