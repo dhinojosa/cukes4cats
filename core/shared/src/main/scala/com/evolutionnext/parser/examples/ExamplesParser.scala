@@ -36,12 +36,12 @@ object ExamplesParser {
   private val exampleLineWithLabel: P[Option[String]] =
     (wsp.rep0.void.with1 *> P.string("Examples:").void *>
       wsp.rep0.void *> text <* wsp.rep0.void <* endOfLine)
-      .map(s => Option(s))
+      .map(s => Option(s.trim))
       .withContext("Example Line With Label")
 
-  private[parser] val examplesChoice: P[Option[String]] =
+  private val examplesChoice: P[Option[String]] =
     exampleLine.backtrack | exampleLineWithLabel
 
   private[parser] val examplesChoiceWithTable: P[Example] =
-    (examplesChoice ~ table).map { case (label, table) => Example(label, table) }
+    ((examplesChoice <* endOfLine.rep0) ~ table).map { case (label, table) => Example(label, table) }
 }

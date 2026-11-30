@@ -21,9 +21,13 @@
 
 package com.evolutionnext.parser.examples
 
+import cats.syntax.all.*
 import com.evolutionnext.gherkin.{Cell, Example, Row, Table}
 import com.evolutionnext.parser.ParserDiagnose
+import munit.Clue.generate
 import munit.ScalaCheckSuite
+import org.scalacheck.Gen
+import org.scalacheck.Prop.{forAll, forAllNoShrink}
 
 class ExamplesParserSuite extends ScalaCheckSuite {
   test("test an example with the table flushed to the left") {
@@ -64,6 +68,239 @@ class ExamplesParserSuite extends ScalaCheckSuite {
     result match {
       case Right(example) => assertEquals(example, expected)
       case Left(error) => fail(ParserDiagnose.betterMessage(error))
+    }
+  }
+
+  property("indentation does not affect an Examples block") {
+    val indentation =
+      Gen.choose(0, 8).flatMap(size => Gen.listOfN(size, Gen.oneOf(' ', '\t')).map(_.mkString))
+
+    forAll(indentation) { margin =>
+      val input =
+        List(
+          s"${margin}Examples: Domestic",
+          s"${margin}| weight | region | cost |",
+          s"${margin}| 1      | US     | 5.00 |"
+        ).mkString("\n")
+
+      val expected =
+        Example(
+          Some("Domestic"),
+          Table(
+            Row(Cell("weight"), Cell("region"), Cell("cost")),
+            Row(Cell("1"), Cell("US"), Cell("5.00"))
+          )
+        )
+
+      assertEquals(
+        ExamplesParser.examplesChoiceWithTable.parseAll(input),
+        Right(expected)
+      )
+    }
+  }
+
+  property("generated Examples blocks preserve labels, rows, cells, and order") {
+    val value =
+      Gen.nonEmptyListOf(Gen.alphaNumChar).map(_.mkString)
+
+    val exampleCase = for {
+      label <- Gen.option(value)
+      columnCount <- Gen.choose(1, 5)
+      rowCount <- Gen.choose(1, 5)
+      rows <- Gen.listOfN(rowCount, Gen.listOfN(columnCount, value))
+    } yield (label, rows)
+
+    forAll(exampleCase) {
+      case (label, rows) =>
+        val header =
+          label.fold("Examples:")(value => s"Examples: $value")
+
+        val renderedRows =
+          rows.map(_.mkString("| ", " | ", " |")).mkString("\n")
+
+        val expectedRows =
+          rows.map(values => Row(values.map(Cell.apply): _*))
+
+        assertEquals(
+          ExamplesParser
+            .examplesChoiceWithTable
+            .parseAll(
+              s"$header\n$renderedRows"
+            ),
+          Right(Example(label, Table(expectedRows: _*)))
+        )
+    }
+  }
+
+  property("LF and CRLF Examples blocks produce the same result") {
+    val value =
+      Gen.nonEmptyListOf(Gen.alphaNumChar).map(_.mkString)
+
+    forAll(value, value) { (label, cell) =>
+      val input =
+        List(
+          s"Examples: $label",
+          "| value |",
+          s"| $cell |"
+        ).mkString("\n")
+
+      assertEquals(
+        ExamplesParser
+          .examplesChoiceWithTable
+          .parseAll(
+            input.replace("\n", "\r\n")
+          ),
+        ExamplesParser.examplesChoiceWithTable.parseAll(input)
+      )
+    }
+  }
+
+  property("a final EOL does not change an Examples block") {
+    val value =
+      Gen.nonEmptyListOf(Gen.alphaNumChar).map(_.mkString)
+
+    forAll(value, value) { (label, cell) =>
+      val input =
+        List(
+          s"Examples: $label",
+          "| value |",
+          s"| $cell |"
+        ).mkString("\n")
+
+      assertEquals(
+        ExamplesParser.examplesChoiceWithTable.parseAll(input + "\n"),
+        ExamplesParser.examplesChoiceWithTable.parseAll(input)
+      )
+    }
+  }
+
+  property("cell padding does not affect an Examples block") {
+    val value =
+      Gen.nonEmptyListOf(Gen.alphaNumChar).map(_.mkString)
+
+    forAll(
+      value,
+      value,
+      Gen.choose(0, 8),
+      Gen.choose(0, 8)
+    ) { (label, cell, leftPadding, rightPadding) =>
+      val input =
+        List(
+          s"Examples: $label",
+          "| value |",
+          s"|${" " * leftPadding}$cell${" " * rightPadding}|"
+        ).mkString("\n")
+
+      val expected =
+        Example(
+          Some(label),
+          Table(
+            Row(Cell("value")),
+            Row(Cell(cell))
+          )
+        )
+
+      assertEquals(
+        ExamplesParser.examplesChoiceWithTable.parseAll(input),
+        Right(expected)
+      )
+    }
+  }
+
+  property("an Examples header without a table never parses") {
+    val value =
+      Gen.nonEmptyListOf(Gen.alphaNumChar).map(_.mkString)
+
+    forAll(Gen.option(value)) { label =>
+      val input =
+        label.fold("Examples:\n")(value => s"Examples: $value\n")
+
+      assert(
+        ExamplesParser.examplesChoiceWithTable.parseAll(input).isLeft
+      )
+    }
+  }
+
+  property("whitespace around an Examples label should be ignored") {
+    val value =
+      Gen.nonEmptyListOf(Gen.alphaNumChar).map(_.mkString)
+
+    forAllNoShrink(value, Gen.choose(1, 8), Gen.choose(1, 8)) {
+      (label, leadingSpaces, trailingSpaces) =>
+        val input =
+          List(
+            s"Examples:${" " * leadingSpaces}$label${" " * trailingSpaces}",
+            "| value |",
+            "| data  |"
+          ).mkString("\n")
+
+        val expected =
+          Example(
+            Some(label),
+            Table(
+              Row(Cell("value")),
+              Row(Cell("data"))
+            )
+          )
+
+        assertEquals(
+          ExamplesParser.examplesChoiceWithTable.parseAll(input),
+          Right(expected)
+        )
+    }
+  }
+
+  property("blank lines between the Examples header and table are ignored") {
+    forAll(Gen.choose(1, 4)) { blankLineCount =>
+      val blankLines = "\n" * blankLineCount
+      val input =
+        s"""Examples: Domestic
+           |$blankLines
+           || value |
+           || data  |""".stripMargin
+
+      println(input)
+      val expected =
+        Example(
+          Some("Domestic"),
+          Table(
+            Row(Cell("value")),
+            Row(Cell("data"))
+          )
+        )
+
+      assertEquals(
+        ExamplesParser.examplesChoiceWithTable.parseAll(clue(input)).leftMap(e => ParserDiagnose.betterMessage(e)),
+        Right(expected)
+      )
+    }
+  }
+
+  property("escaped pipes remain inside table cells") {
+    val value =
+      Gen.nonEmptyListOf(Gen.alphaNumChar).map(_.mkString)
+
+    forAllNoShrink(value, value) { (left, right) =>
+      val input =
+        List(
+          "Examples: Escaped",
+          "| value |",
+          s"| $left\\|$right |"
+        ).mkString("\n")
+
+      val expected =
+        Example(
+          Some("Escaped"),
+          Table(
+            Row(Cell("value")),
+            Row(Cell(s"$left|$right"))
+          )
+        )
+
+      assertEquals(
+        ExamplesParser.examplesChoiceWithTable.parseAll(clue(input)),
+        Right(expected)
+      )
     }
   }
 }

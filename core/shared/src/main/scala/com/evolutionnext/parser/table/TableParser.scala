@@ -21,6 +21,7 @@
 
 package com.evolutionnext.parser.table
 import cats.parse.Parser as P
+import cats.parse.Parser0 as P0
 import cats.parse.Rfc5234.wsp
 import com.evolutionnext.gherkin.{Cell, Row, Table}
 import com.evolutionnext.parser.CatsParseSupport.*
@@ -28,10 +29,20 @@ import com.evolutionnext.parser.CatsParseSupport.*
 object TableParser {
   private val pipe: P[Unit] = P.char('|').void
 
-  private val cellText: P[String] =
-    P.charsWhile(ch => ch != '|' && ch != '\n' && ch != '\r').map(_.trim)
+  private val escapedPipe: P[Char] = P.string("\\|").as('|')
+  private val ordinaryCellCharacter: P[Char] =
+        P.charWhere(ch =>
+            ch != '|' &&
+                ch != '\n' &&
+                ch != '\r'
+        )
 
-  private val cell: P[Cell] = (cellText <* pipe).map(Cell.apply)
+  private val cellText: P0[String] =
+        (escapedPipe.backtrack | ordinaryCellCharacter)
+            .rep0
+            .map(_.mkString.trim)
+
+  private val cell: P[Cell] = (cellText.with1 <* pipe).map(Cell.apply)
 
   private val row: P[Row] =
     (wsp.rep0.void.with1 *> pipe *> cell.rep <* endOfLineOrInput)
