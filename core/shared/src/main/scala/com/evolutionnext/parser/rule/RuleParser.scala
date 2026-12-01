@@ -21,7 +21,7 @@
 
 package com.evolutionnext.parser.rule
 
-import cats.parse.Parser as P
+import cats.parse.{Parser as P, Parser0 as P0}
 import cats.parse.Rfc5234.*
 import com.evolutionnext.gherkin.{FeatureElement, Rule}
 import com.evolutionnext.parser.CatsParseSupport.*
@@ -29,6 +29,8 @@ import com.evolutionnext.parser.scenario.ScenarioParser.scenario
 import com.evolutionnext.parser.scenariooutline.ScenarioOutlineParser.scenarioOutline
 
 object RuleParser {
+  private val nextRuleOrEnd: P0[Unit] =
+    (wsp.rep0.void.with1 *> P.string("Rule:")).peek.void.orElse(P.end)
 
   private val ruleHeader: P[String] =
     (wsp.rep0.void.with1 *>
@@ -43,12 +45,10 @@ object RuleParser {
   private val ruleElement: P[FeatureElement] =
     scenarioOutline.backtrack.orElse(scenario).withContext("rule-element") <* endOfLine.rep0
 
-  private[parser] val rule: P[Rule] = {
-    ((ruleHeader <* endOfLine.rep0) ~ ruleElement
-      .rep
-      .withContext(RuleError.BodyContext) <* endOfLineOrInput).map {
+  private[parser] val rule: P[Rule] =
+    ((ruleHeader <* endOfLine.rep0) ~
+      ruleElement.repUntil(nextRuleOrEnd).withContext(RuleError.BodyContext)).map {
       case (title, featureElements) =>
         Rule(title, featureElements)
     }
-  }
 }

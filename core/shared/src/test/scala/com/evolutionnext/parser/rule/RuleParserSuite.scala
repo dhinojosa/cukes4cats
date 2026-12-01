@@ -274,4 +274,21 @@ class RuleParserSuite extends ScalaCheckSuite {
         )
     }
   }
+
+  test("a Rule stops before the next Rule") {
+    val input =
+      s"""Rule: First rule
+         |  Scenario: First scenario
+         |    Given something
+         |Rule: Second rule""".stripMargin
+
+    RuleParser.rule.parse(input) match {
+      case Right((remainder, rule)) =>
+        assertEquals(rule.text, "First rule")
+        assertEquals(remainder, "Rule: Second rule")
+
+      case Left(error) =>
+        fail(ParserDiagnose.betterMessage(error))
+    }
+  }
 }
