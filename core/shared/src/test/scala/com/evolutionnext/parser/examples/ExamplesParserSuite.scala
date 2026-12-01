@@ -259,7 +259,6 @@ class ExamplesParserSuite extends ScalaCheckSuite {
            || value |
            || data  |""".stripMargin
 
-      println(input)
       val expected =
         Example(
           Some("Domestic"),
