@@ -24,39 +24,53 @@ package com.evolutionnext.parser.feature
 import cats.parse.Rfc5234.*
 import cats.parse.{Parser as P, Parser0 as P0}
 import com.evolutionnext.gherkin.*
-import com.evolutionnext.parser.background.BackgroundParser.background
 import com.evolutionnext.parser.CatsParseSupport.*
+import com.evolutionnext.parser.background.BackgroundParser.background
 import com.evolutionnext.parser.rule.RuleParser.rule
 import com.evolutionnext.parser.scenario.ScenarioParser.scenario
 import com.evolutionnext.parser.scenariooutline.ScenarioOutlineParser.scenarioOutline
 import com.evolutionnext.parser.tag.TagParser.tagLine
 
 object FeatureParser {
+  private val blankLines: P0[Unit] =
+    endOfLine.rep0.void
 
   private[parser] val featureHeader: P[String] =
-    ignorable.with1 *> (P.string("Feature:") *> spaces0 *> text <* newline.?)
-      .withContext("featureHeader")
+    (wsp.rep0.void.with1 *>
+      P.string("Feature:").void *>
+      spaces0 *>
+      text.map(_.trim) <*
+      endOfLineOrInput).withContext("feature-header")
 
   private val featureElement: P[FeatureElement] =
-    endOfLine.rep0.void.with1 *> scenarioOutline.backtrack.orElse(scenario)
+    scenarioOutline.backtrack.orElse(scenario)
 
-  private val ruleTrimmed: P0[List[Rule]] =
-    (endOfLine.rep0.void.with1 *> rule).backtrack.rep0
+  private val featureTags: P0[List[Tag]] =
+    (blankLines *> tagLine.rep0 <* blankLines).map(_.flatten)
 
-  private val backgroundTrimmed: P0[Option[Background]] =
-    (endOfLine.rep0.void.with1 *> background).backtrack.?
+  private val backgroundBlock: P0[Option[Background]] =
+    (background <* blankLines).backtrack.?
+
+  private val featureElements: P0[List[FeatureElement]] =
+    (featureElement <* blankLines).backtrack.rep0
+
+  private val rules: P0[List[Rule]] =
+    (rule <* blankLines).rep0
 
   val feature: P[Feature] =
-    (tagLine.rep.?.with1 ~
-      featureHeader ~
-      backgroundTrimmed ~
-      featureElement.backtrack.rep0 ~ ruleTrimmed <* (cr | lf).rep.? <* P.end).map {
-      case ((((maybeTagLines, featureHeader), maybeBackground), featureElements), rules) =>
-        val listTags: List[Tag] = maybeTagLines match {
-          case Some(tags) => tags.toList.flatten
-          case None => Nil
-        }
-        Feature(listTags, featureHeader, maybeBackground, featureElements, rules)
+    (featureTags.with1 ~
+      (featureHeader <* blankLines) ~
+      backgroundBlock ~
+      featureElements ~
+      rules <* P.end).map {
+      case ((((tags, name), background), featureElements), rules) =>
+        Feature(
+          tags = tags,
+          name = name,
+          background = background,
+          featureElements = featureElements,
+          rules = rules
+        )
     }
 
   def parse(content: String): Either[P.Error, Feature] = {
