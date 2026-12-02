@@ -269,7 +269,10 @@ class ExamplesParserSuite extends ScalaCheckSuite {
         )
 
       assertEquals(
-        ExamplesParser.examplesChoiceWithTable.parseAll(clue(input)).leftMap(e => ParserDiagnose.betterMessage(e)),
+        ExamplesParser
+          .examplesChoiceWithTable
+          .parseAll(clue(input))
+          .leftMap(e => ParserDiagnose.betterMessage(e)),
         Right(expected)
       )
     }

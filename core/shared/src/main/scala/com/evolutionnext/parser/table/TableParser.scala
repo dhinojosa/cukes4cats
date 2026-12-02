@@ -31,16 +31,13 @@ object TableParser {
 
   private val escapedPipe: P[Char] = P.string("\\|").as('|')
   private val ordinaryCellCharacter: P[Char] =
-        P.charWhere(ch =>
-            ch != '|' &&
-                ch != '\n' &&
-                ch != '\r'
-        )
+    P.charWhere(ch =>
+      ch != '|' &&
+        ch != '\n' &&
+        ch != '\r')
 
   private val cellText: P0[String] =
-        (escapedPipe.backtrack | ordinaryCellCharacter)
-            .rep0
-            .map(_.mkString.trim)
+    (escapedPipe.backtrack | ordinaryCellCharacter).rep0.map(_.mkString.trim)
 
   private val cell: P[Cell] = (cellText.with1 <* pipe).map(Cell.apply)
 
