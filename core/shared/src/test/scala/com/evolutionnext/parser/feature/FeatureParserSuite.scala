@@ -256,19 +256,21 @@ class FeatureParserSuite extends CatsEffectSuite {
       val expected: NonEmptyList[Example] = NonEmptyList.of(
         Example(
           Some("Domestic"),
-          Table(
-            row("weight", "region", "cost"),
-            row("1", "US", "5.00"),
-            row("5", "US", "8.50")
-          )
+          Some(
+            Table(
+              row("weight", "region", "cost"),
+              row("1", "US", "5.00"),
+              row("5", "US", "8.50")
+            ))
         ),
         Example(
           Some("International"),
-          Table(
-            row("weight", "region", "cost"),
-            row("1", "EU", "12.00"),
-            row("5", "APAC", "20.00")
-          )
+          Some(
+            Table(
+              row("weight", "region", "cost"),
+              row("1", "EU", "12.00"),
+              row("5", "APAC", "20.00")
+            ))
         )
       )
 

@@ -63,7 +63,7 @@ final case class Rule(
     featureElements: NonEmptyList[FeatureElement]
 )
 
-case class Example(label: Option[String], table: Table)
+case class Example(label: Option[String], table: Option[Table])
 
 sealed trait FeatureElement extends Product with Serializable
 

@@ -38,11 +38,12 @@ class ExamplesParserSuite extends ScalaCheckSuite {
     val result = ExamplesParser.examplesChoiceWithTable.parseAll(text)
     val expected = Example(
       Option("Domestic"),
-      Table(
-        Row(Cell("weight"), Cell("region"), Cell("cost")),
-        Row(Cell("1"), Cell("US"), Cell("5.00")),
-        Row(Cell("5"), Cell("US"), Cell("8.50"))
-      )
+      Some(
+        Table(
+          Row(Cell("weight"), Cell("region"), Cell("cost")),
+          Row(Cell("1"), Cell("US"), Cell("5.00")),
+          Row(Cell("5"), Cell("US"), Cell("8.50"))
+        ))
     )
     result match {
       case Right(example) => assertEquals(example, expected)
@@ -59,11 +60,12 @@ class ExamplesParserSuite extends ScalaCheckSuite {
     val result = ExamplesParser.examplesChoiceWithTable.parseAll(text)
     val expected = Example(
       Option("Domestic"),
-      Table(
-        Row(Cell("weight"), Cell("region"), Cell("cost")),
-        Row(Cell("1"), Cell("US"), Cell("5.00")),
-        Row(Cell("5"), Cell("US"), Cell("8.50"))
-      )
+      Some(
+        Table(
+          Row(Cell("weight"), Cell("region"), Cell("cost")),
+          Row(Cell("1"), Cell("US"), Cell("5.00")),
+          Row(Cell("5"), Cell("US"), Cell("8.50"))
+        ))
     )
     result match {
       case Right(example) => assertEquals(example, expected)
@@ -86,10 +88,11 @@ class ExamplesParserSuite extends ScalaCheckSuite {
       val expected =
         Example(
           Some("Domestic"),
-          Table(
-            Row(Cell("weight"), Cell("region"), Cell("cost")),
-            Row(Cell("1"), Cell("US"), Cell("5.00"))
-          )
+          Some(
+            Table(
+              Row(Cell("weight"), Cell("region"), Cell("cost")),
+              Row(Cell("1"), Cell("US"), Cell("5.00"))
+            ))
         )
 
       assertEquals(
@@ -127,7 +130,7 @@ class ExamplesParserSuite extends ScalaCheckSuite {
             .parseAll(
               s"$header\n$renderedRows"
             ),
-          Right(Example(label, Table(expectedRows: _*)))
+          Right(Example(label, Some(Table(expectedRows: _*))))
         )
     }
   }
@@ -194,29 +197,16 @@ class ExamplesParserSuite extends ScalaCheckSuite {
       val expected =
         Example(
           Some(label),
-          Table(
-            Row(Cell("value")),
-            Row(Cell(cell))
-          )
+          Some(
+            Table(
+              Row(Cell("value")),
+              Row(Cell(cell))
+            ))
         )
 
       assertEquals(
         ExamplesParser.examplesChoiceWithTable.parseAll(input),
         Right(expected)
-      )
-    }
-  }
-
-  property("an Examples header without a table never parses") {
-    val value =
-      Gen.nonEmptyListOf(Gen.alphaNumChar).map(_.mkString)
-
-    forAll(Gen.option(value)) { label =>
-      val input =
-        label.fold("Examples:\n")(value => s"Examples: $value\n")
-
-      assert(
-        ExamplesParser.examplesChoiceWithTable.parseAll(input).isLeft
       )
     }
   }
@@ -237,10 +227,11 @@ class ExamplesParserSuite extends ScalaCheckSuite {
         val expected =
           Example(
             Some(label),
-            Table(
-              Row(Cell("value")),
-              Row(Cell("data"))
-            )
+            Some(
+              Table(
+                Row(Cell("value")),
+                Row(Cell("data"))
+              ))
           )
 
         assertEquals(
@@ -262,10 +253,11 @@ class ExamplesParserSuite extends ScalaCheckSuite {
       val expected =
         Example(
           Some("Domestic"),
-          Table(
-            Row(Cell("value")),
-            Row(Cell("data"))
-          )
+          Some(
+            Table(
+              Row(Cell("value")),
+              Row(Cell("data"))
+            ))
         )
 
       assertEquals(
@@ -293,10 +285,11 @@ class ExamplesParserSuite extends ScalaCheckSuite {
       val expected =
         Example(
           Some("Escaped"),
-          Table(
-            Row(Cell("value")),
-            Row(Cell(s"$left|$right"))
-          )
+          Some(
+            Table(
+              Row(Cell("value")),
+              Row(Cell(s"$left|$right"))
+            ))
         )
 
       assertEquals(

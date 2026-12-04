@@ -43,7 +43,7 @@ object ExamplesParser {
     exampleLine.backtrack | exampleLineWithLabel
 
   private[parser] val examplesChoiceWithTable: P[Example] =
-    ((examplesChoice <* endOfLine.rep0) ~ table).map {
+    ((examplesChoice <* endOfLine.rep0) ~ table.?).map {
       case (label, table) => Example(label, table)
     }
 }
