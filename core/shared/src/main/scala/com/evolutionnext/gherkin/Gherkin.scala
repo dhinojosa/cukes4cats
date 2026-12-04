@@ -71,7 +71,7 @@ object FeatureElement {
   final case class ScenarioOutline(
       tags: List[Tag],
       name: String,
-      steps: NonEmptyList[Step],
+      steps: List[Step],
       examples: NonEmptyList[Example]
   ) extends FeatureElement
 

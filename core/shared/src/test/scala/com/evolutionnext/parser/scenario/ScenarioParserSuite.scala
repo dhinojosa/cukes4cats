@@ -28,6 +28,17 @@ import com.evolutionnext.parser.ParserDiagnose
 import munit.ScalaCheckSuite
 
 class ScenarioParserSuite extends ScalaCheckSuite {
+  test("a Scenario may contain no Steps") {
+    val input = "Scenario: Behavior to be specified"
+
+    ScenarioParser.scenario.parseAll(input) match {
+      case Right(scenario) =>
+        assertEquals(scenario.name, "Behavior to be specified")
+        assertEquals(scenario.steps, Nil)
+      case Left(error) => fail(ParserDiagnose.betterMessage(error))
+    }
+  }
+
   test("test a scenario with a tag line") {
     val text: String =
       """@one @two

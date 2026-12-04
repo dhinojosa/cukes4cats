@@ -240,14 +240,12 @@ class FeatureParserSuite extends CatsEffectSuite {
       }
     }
 
-    def assertSteps(steps: NonEmptyList[Step]): Unit = {
-      val expected: NonEmptyList[Step] = NonEmptyList(
+    def assertSteps(steps: List[Step]): Unit = {
+      val expected: List[Step] = List(
         Step(Given, "a package weight of <weight>", Option.empty),
-        List(
-          Step(StepKeyword.And, "a destination region of \"<region>\"", Option.empty),
-          Step(StepKeyword.When, "I calculate shipping", Option.empty),
-          Step(StepKeyword.Then, "the shipping cost should be <cost>", Option.empty)
-        )
+        Step(StepKeyword.And, "a destination region of \"<region>\"", Option.empty),
+        Step(StepKeyword.When, "I calculate shipping", Option.empty),
+        Step(StepKeyword.Then, "the shipping cost should be <cost>", Option.empty)
       )
       assertEquals(steps, expected)
     }
@@ -424,6 +422,29 @@ class FeatureParserSuite extends CatsEffectSuite {
     featureResult.value.map {
       case Right(feature) => assertFeatureHasRules(feature)
       case Left(cukeError) => fail(cukeError.toString)
+    }
+  }
+
+  test("a Feature retains a second Scenario with no Steps") {
+    val input =
+      """Feature: Baking
+        |
+        |  Scenario: A valid Scenario
+        |    Given some flour
+        |
+        |  Scenario: A Scenario without steps
+        |""".stripMargin
+
+    FeatureParser.parse(input) match {
+      case Right(feature) =>
+        assertEquals(feature.featureElements.length, 2)
+        feature.featureElements(1) match {
+          case Scenario(_, name, steps) =>
+            assertEquals(name, "A Scenario without steps")
+            assertEquals(steps, Nil)
+          case other => fail(s"Expected a Scenario, but parsed $other")
+        }
+      case Left(error) => fail(ParserDiagnose.betterMessage(error))
     }
   }
 }

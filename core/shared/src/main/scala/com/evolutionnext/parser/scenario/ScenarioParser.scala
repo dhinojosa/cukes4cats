@@ -34,22 +34,22 @@ object ScenarioParser {
       .withContext("scenarioHeader")
 
   private val taggedScenario: P[Scenario] =
-    (tagLine.backtrack.rep ~ scenarioHeader ~ step.rep).map {
+    (tagLine.backtrack.rep ~ scenarioHeader ~ step.rep0).map {
       case ((tagLines, name), steps) =>
         Scenario(
           tags = tagLines.toList.flatten,
           name = name,
-          steps = steps.toList
+          steps = steps
         )
     }
 
   private val untaggedScenario: P[Scenario] =
-    (scenarioHeader ~ step.rep).map {
+    (scenarioHeader ~ step.rep0).map {
       case (name, steps) =>
         Scenario(
           tags = Nil,
           name = name,
-          steps = steps.toList
+          steps = steps
         )
     }
 

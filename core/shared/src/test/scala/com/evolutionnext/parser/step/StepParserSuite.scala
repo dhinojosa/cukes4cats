@@ -134,4 +134,10 @@ class StepParserSuite extends ScalaCheckSuite {
       case Left(error) => fail(ParserDiagnose.betterMessage(error))
     }
   }
+
+  test("a list of steps from an empty string should be blank") {
+    val text: String = ""
+    val result = StepParser.step.rep0.parseAll(text)
+    assert(result.isRight)
+  }
 }

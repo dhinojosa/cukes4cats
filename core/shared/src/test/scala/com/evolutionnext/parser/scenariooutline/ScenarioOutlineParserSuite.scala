@@ -25,6 +25,43 @@ import com.evolutionnext.parser.ParserDiagnose
 import munit.ScalaCheckSuite
 
 class ScenarioOutlineParserSuite extends ScalaCheckSuite {
+  test("a Scenario Outline may contain no Steps") {
+    val input =
+      """Scenario Outline: Behavior to be specified
+        |    Examples:
+        |        | value |
+        |        | one   |""".stripMargin
+
+    ScenarioOutlineParser.scenarioOutline.parseAll(input) match {
+      case Right(scenarioOutline) =>
+        assertEquals(scenarioOutline.steps, Nil)
+        assertEquals(scenarioOutline.examples.length, 1)
+      case Left(error) => fail(ParserDiagnose.betterMessage(error))
+    }
+  }
+
+  test("Examples blocks may be separated by a blank line") {
+    val input =
+      """Scenario Outline: Shipping rates vary by region
+        |    Given a destination region of <region>
+        |
+        |    Examples: Domestic
+        |        | region |
+        |        | US     |
+        |
+        |    Examples: International
+        |        | region |
+        |        | EU     |""".stripMargin
+
+    ScenarioOutlineParser.scenarioOutline.parseAll(input) match {
+      case Right(scenarioOutline) =>
+        assertEquals(
+          scenarioOutline.examples.toList.map(_.label),
+          List(Some("Domestic"), Some("International")))
+      case Left(error) => fail(ParserDiagnose.betterMessage(error))
+    }
+  }
+
   test("test a scenario outline") {
     val text: String =
       """Scenario Outline: Apply discount to total
