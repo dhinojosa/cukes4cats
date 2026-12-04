@@ -23,7 +23,7 @@ package com.evolutionnext.parser.tag
 import cats.parse.Parser as P
 import cats.parse.Rfc5234.wsp
 import com.evolutionnext.gherkin.Tag
-import com.evolutionnext.parser.CatsParseSupport.newline
+import com.evolutionnext.parser.CatsParseSupport.endOfLineOrInput
 
 object TagParser {
   private val tagName: P[String] =
@@ -36,5 +36,5 @@ object TagParser {
     (P.char('@') *> tagName).map(Tag.apply)
 
   private[parser] val tagLine: P[List[Tag]] =
-    wsp.rep0.void.with1 *> (tag.repSep(P.char(' ')) <* newline.?).map(_.toList)
+    wsp.rep0.void.with1 *> (tag.repSep(P.char(' ')) <* endOfLineOrInput).map(_.toList)
 }

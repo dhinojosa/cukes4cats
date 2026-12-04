@@ -24,28 +24,29 @@ import cats.parse.Parser as P
 import cats.parse.Rfc5234.*
 import com.evolutionnext.gherkin.StepArgument.DataTable
 import com.evolutionnext.gherkin.{Step, StepKeyword}
-import com.evolutionnext.parser.CatsParseSupport.{newline, text}
+import com.evolutionnext.parser.CatsParseSupport.{endOfLineOrInput, text}
 import com.evolutionnext.parser.docstring.DocStringParser.docString
 import com.evolutionnext.parser.table.TableParser.table
 
 object StepParser {
   private def stepLine(prefix: String, keyword: StepKeyword): P[Step] = {
-    val stepPrefix: P[String] = wsp.rep0.void.with1 *> P.string(prefix) *> P.char(' ') *> text
+    val stepPrefix: P[String] =
+      wsp.rep0.void.with1 *> P.string(prefix) *> P.char(' ') *> text <* endOfLineOrInput
 
     val stepWithTable: P[Step] =
-      ((stepPrefix <* newline) ~ table).map {
+      (stepPrefix ~ table).map {
         case (stepText, parsedTable) =>
           Step(keyword, stepText.trim, Option(DataTable(parsedTable)))
       }
 
     val stepWithDocString: P[Step] =
-      ((stepPrefix <* newline) ~ docString).map {
+      (stepPrefix ~ docString).map {
         case (stepText, docString) =>
           Step(keyword = keyword, text = stepText.trim, stepArgument = Option(docString))
       }
 
     val stepWithoutTable: P[Step] =
-      (stepPrefix <* newline.?).map { stepText => Step(keyword, stepText.trim, None) }
+      stepPrefix.map { stepText => Step(keyword, stepText.trim, None) }
 
     stepWithTable.backtrack.orElse(stepWithDocString.backtrack).orElse(stepWithoutTable)
   }

@@ -25,9 +25,6 @@ import cats.parse.{Parser as P, Parser0 as P0}
 
 object CatsParseSupport {
 
-  private[parser] val ignorable: P0[Unit] =
-    (crlf | cr | lf | wsp).rep0.void
-
   private[parser] val spaces0: P0[Unit] = wsp.rep0.void
 
   private val nonNewline: Char => Boolean =
@@ -37,8 +34,6 @@ object CatsParseSupport {
     (P.charWhere(nonNewline) ~ P.charsWhile0(nonNewline)).map {
       case (head, tail) => s"$head$tail"
     }
-  private[parser] val newline: P[Unit] =
-    P.string("\r\n").void.orElse(P.char('\n').void)
 
   private[parser] val endOfLine: P[Unit] =
     P.string("\r\n").void.orElse(P.char('\n').void).orElse(P.char('\r').void)

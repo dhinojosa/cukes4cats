@@ -39,6 +39,20 @@ class ScenarioParserSuite extends ScalaCheckSuite {
     }
   }
 
+  test("a Scenario stops before an adjacent Scenario") {
+    val input =
+      """  Scenario: Mix the ingredients
+        |    Given some flour
+        |  Scenario: Bake the bread""".stripMargin
+
+    ScenarioParser.scenario.parse(input) match {
+      case Right((remainder, scenario)) =>
+        assertEquals(scenario.name, "Mix the ingredients")
+        assertEquals(remainder, "  Scenario: Bake the bread")
+      case Left(error) => fail(ParserDiagnose.betterMessage(error))
+    }
+  }
+
   test("test a scenario with a tag line") {
     val text: String =
       """@one @two

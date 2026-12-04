@@ -23,13 +23,15 @@ package com.evolutionnext.parser.background
 import cats.parse.Parser as P
 import cats.parse.Rfc5234.*
 import com.evolutionnext.gherkin.Background
+import com.evolutionnext.parser.CatsParseSupport.endOfLine
+import com.evolutionnext.parser.scenario.ScenarioParser.scenario
 import com.evolutionnext.parser.step.StepParser.step
 
 object BackgroundParser {
   private val backgroundHeader: P[Unit] =
-    wsp.rep0.void.with1 *> P.string("Background:").void *> wsp.rep0.void *> (cr | lf).void
+    wsp.rep0.void.with1 *> P.string("Background:").void *> wsp.rep0.void *> endOfLine
 
   private[parser] val background: P[Background] =
-    (backgroundHeader.void *> step.rep.withContext("background-steps")).map(steps =>
-      Background(steps))
+    (backgroundHeader.void *> step.repUntil(scenario).withContext("background-steps")).map(
+      steps => Background(steps))
 }

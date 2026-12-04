@@ -23,11 +23,9 @@ package com.evolutionnext.parser.docstring
 import cats.parse.Rfc5234.*
 import cats.parse.{Parser0, Parser as P}
 import com.evolutionnext.gherkin.StepArgument.DocString
-import com.evolutionnext.parser.CatsParseSupport.{endOfLineOrInput, text}
+import com.evolutionnext.parser.CatsParseSupport.{endOfLine, endOfLineOrInput, text}
 
 object DocStringParser {
-
-  val endOfLine: P[Unit] = crlf.backtrack.orElse(cr).orElse(lf)
 
   private val delimiter = "\"\"\""
 

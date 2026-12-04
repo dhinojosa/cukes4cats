@@ -29,12 +29,12 @@ import com.evolutionnext.parser.tag.TagParser.tagLine
 
 object ScenarioParser {
   private[parser] val scenarioHeader: P[String] =
-    wsp.rep0.with1 *> (P.string("Scenario:") *> spaces0 *> text <* newline.?)
+    wsp.rep0.with1 *> (P.string("Scenario:") *> spaces0 *> text <* endOfLineOrInput)
       .map(_.trim)
       .withContext("scenarioHeader")
 
   private val taggedScenario: P[Scenario] =
-    (tagLine.backtrack.rep ~ scenarioHeader ~ step.rep0).map {
+    (tagLine.backtrack.rep ~ scenarioHeader ~ step.repUntil0(scenarioHeader)).map {
       case ((tagLines, name), steps) =>
         Scenario(
           tags = tagLines.toList.flatten,
@@ -44,7 +44,7 @@ object ScenarioParser {
     }
 
   private val untaggedScenario: P[Scenario] =
-    (scenarioHeader ~ step.rep0).map {
+    (scenarioHeader ~ step.repUntil0(scenarioHeader)).map {
       case (name, steps) =>
         Scenario(
           tags = Nil,

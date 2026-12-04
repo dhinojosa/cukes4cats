@@ -25,6 +25,7 @@ import cats.data.NonEmptyList
 import cats.parse.Parser
 import cats.parse.Parser.Expectation.WithContext
 import com.evolutionnext.gherkin.*
+import com.evolutionnext.parser.ParserDiagnose
 import munit.ScalaCheckSuite
 import org.scalacheck.Gen
 import org.scalacheck.Prop.*
@@ -65,6 +66,20 @@ class BackgroundParserSuite extends ScalaCheckSuite {
       )
 
     assertEquals(BackgroundParser.background.parseAll(input), Right(expected))
+  }
+
+  test("a Background stops before an adjacent Scenario") {
+    val input =
+      """  Background:
+        |    Given some flour
+        |  Scenario: Bake the bread""".stripMargin
+
+    BackgroundParser.background.parse(input) match {
+      case Right((remainder, background)) =>
+        assertEquals(background.steps.length, 1)
+        assertEquals(remainder, "  Scenario: Bake the bread")
+      case Left(error) => fail(ParserDiagnose.betterMessage(error))
+    }
   }
 
   test("parse a background with no visible steps") {
