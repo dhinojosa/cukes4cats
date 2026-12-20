@@ -298,4 +298,65 @@ class ExamplesParserSuite extends ScalaCheckSuite {
       )
     }
   }
+
+  test("an Examples header without a colon retains its header context") {
+    val input =
+      """Examples Domestic
+        || value |
+        || data  |""".stripMargin
+
+    ExamplesParser.examplesChoiceWithTable.parseAll(input) match {
+      case Left(error) =>
+        val contexts = error.expected.toList.flatMap(_.context)
+        assert(clue(contexts).contains("examples-header"))
+      case Right(example) => fail(s"Expected parsing to fail, but parsed $example")
+    }
+  }
+
+  test("a misspelled Examples header retains its header context") {
+    val input =
+      """Exampels: Domestic
+        || value |
+        || data  |""".stripMargin
+
+    ExamplesParser.examplesChoiceWithTable.parseAll(input) match {
+      case Left(error) =>
+        val contexts = error.expected.toList.flatMap(_.context)
+        assert(clue(contexts).contains("examples-header"))
+      case Right(example) => fail(s"Expected parsing to fail, but parsed $example")
+    }
+  }
+
+  test("an Examples header at EOF may omit its table") {
+    val result = ExamplesParser.examplesChoiceWithTable.parseAll("Examples:")
+    result match {
+      case Right(Example(label, table)) =>
+        assertEquals(label, None)
+        assertEquals(table, None)
+      case Left(error) =>
+        fail(ParserDiagnose.betterMessage(error))
+    }
+  }
+
+  test("Scenarios is an alias for Examples") {
+    val input =
+      """Scenarios: Domestic
+        || region |
+        || US     |""".stripMargin
+
+    val expected =
+      Example(
+        label = Some("Domestic"),
+        table = Some(
+          Table(
+            Row(Cell("region")),
+            Row(Cell("US"))
+          ))
+      )
+
+    ExamplesParser.examplesChoiceWithTable.parseAll(input) match {
+      case Right(example) => assertEquals(example, expected)
+      case Left(error) => fail(ParserDiagnose.betterMessage(error))
+    }
+  }
 }
