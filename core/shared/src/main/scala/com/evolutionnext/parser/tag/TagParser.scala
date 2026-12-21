@@ -21,20 +21,34 @@
 
 package com.evolutionnext.parser.tag
 import cats.parse.Parser as P
+import cats.parse.Parser0 as P0
 import cats.parse.Rfc5234.wsp
 import com.evolutionnext.gherkin.Tag
 import com.evolutionnext.parser.CatsParseSupport.endOfLineOrInput
 
 object TagParser {
+  private val tagMarker: P[Unit] =
+    P.char('@').void.withContext(TagError.MarkerContext)
+
   private val tagName: P[String] =
     (P.charWhere(ch => !ch.isWhitespace && ch != '@') ~
-      P.charsWhile0(ch => !ch.isWhitespace && ch != '@')).map {
-      case (head, tail) => s"$head$tail"
-    }
+      P.charsWhile0(ch => !ch.isWhitespace && ch != '@'))
+      .map { case (head, tail) => s"$head$tail" }
+      .withContext(TagError.NameContext)
 
   private[parser] val tag: P[Tag] =
-    (P.char('@') *> tagName).map(Tag.apply)
+    (tagMarker *> tagName).map(Tag.apply)
+
+  private val tagOnLine: P[Tag] =
+    ((wsp.rep0.void.with1 *> tagMarker).backtrack *> tagName).map(Tag.apply)
+
+  private val inlineComment: P[Unit] =
+    (wsp.rep *> P.char('#') *> P.charsWhile0(ch => ch != '\n' && ch != '\r')).void
+
+  private val tagLineEnd: P0[Unit] =
+    (inlineComment.backtrack.? *> wsp.rep0.void <* endOfLineOrInput)
+      .withContext(TagError.WhitespaceContext)
 
   private[parser] val tagLine: P[List[Tag]] =
-    wsp.rep0.void.with1 *> (tag.repSep(P.char(' ')) <* endOfLineOrInput).map(_.toList)
+    (tagOnLine.rep <* tagLineEnd).map(_.toList)
 }

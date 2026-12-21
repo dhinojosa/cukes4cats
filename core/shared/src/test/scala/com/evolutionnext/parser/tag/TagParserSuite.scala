@@ -61,4 +61,54 @@ class TagParserSuite extends ScalaCheckSuite {
       case Left(parseError) => fail(ParserDiagnose.betterMessage(parseError))
     }
   }
+
+  test("parse tags separated by multiple spaces and tabs") {
+    val text = "@food   \t@drink"
+
+    TagParser.tagLine.parseAll(text) match {
+      case Right(tags) => assertEquals(tags, List(Tag("food"), Tag("drink")))
+      case Left(parseError) => fail(ParserDiagnose.betterMessage(parseError))
+    }
+  }
+
+  test("parse adjacent tags") {
+    TagParser.tagLine.parseAll("@food@drink") match {
+      case Right(tags) => assertEquals(tags, List(Tag("food"), Tag("drink")))
+      case Left(parseError) => fail(ParserDiagnose.betterMessage(parseError))
+    }
+  }
+
+  test("ignore an inline comment after the tags") {
+    TagParser.tagLine.parseAll("@food @drink # served together") match {
+      case Right(tags) => assertEquals(tags, List(Tag("food"), Tag("drink")))
+      case Left(parseError) => fail(ParserDiagnose.betterMessage(parseError))
+    }
+  }
+
+  test("a tag without an at sign retains the tag-marker context") {
+    TagParser.tagLine.parseAll("food") match {
+      case Left(error) =>
+        val contexts = error.expected.toList.flatMap(_.context)
+        assert(clue(contexts).contains(TagError.MarkerContext))
+      case Right(tags) => fail(s"Expected a parse error, but parsed $tags")
+    }
+  }
+
+  test("an at sign without a tag name retains the tag-name context") {
+    TagParser.tagLine.parseAll("@") match {
+      case Left(error) =>
+        val contexts = error.expected.toList.flatMap(_.context)
+        assert(clue(contexts).contains(TagError.NameContext))
+      case Right(tags) => fail(s"Expected a parse error, but parsed $tags")
+    }
+  }
+
+  test("whitespace within a tag retains the tag-whitespace context") {
+    TagParser.tagLine.parseAll("@a tag containing whitespace") match {
+      case Left(error) =>
+        val contexts = error.expected.toList.flatMap(_.context)
+        assert(clue(contexts).contains(TagError.WhitespaceContext))
+      case Right(tags) => fail(s"Expected a parse error, but parsed $tags")
+    }
+  }
 }
