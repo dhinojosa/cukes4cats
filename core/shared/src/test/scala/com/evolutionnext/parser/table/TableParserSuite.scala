@@ -83,4 +83,58 @@ class TableParserSuite extends ScalaCheckSuite {
       case Left(error) => fail(betterMessage(error))
     }
   }
+
+  test("Table cells decode the supported escape sequences") {
+    val input = """| line\nbreak | left\|right | path\\name |"""
+    val expectedTable = Table(
+      Row(Cell("line\nbreak"), Cell("left|right"), Cell("path\\name"))
+    )
+
+    TableParser.table.parseAll(input) match {
+      case Right(table) => assertEquals(table, expectedTable)
+      case Left(error) => fail(betterMessage(error))
+    }
+  }
+
+  test("text without a leading pipe retains the expected-row context") {
+    TableParser.table.parseAll("name | email |") match {
+      case Left(error) =>
+        val contexts = error.expected.toList.flatMap(_.context)
+        assert(clue(contexts).contains(TableError.ExpectedRowContext))
+      case Right(table) => fail(s"Expected a parse error, but parsed $table")
+    }
+  }
+
+  test("an unfinished Table row retains the unterminated-row context") {
+    val input = List("| foo |", "| bar").mkString("\n")
+
+    TableParser.table.parseAll(input) match {
+      case Left(error) =>
+        val contexts = error.expected.toList.flatMap(_.context)
+        assert(clue(contexts).contains(TableError.UnterminatedRowContext))
+      case Right(table) => fail(s"Expected a parse error, but parsed $table")
+    }
+  }
+
+  test("a trailing escape in a Table row retains the unterminated-row context") {
+    val input = List("| foo |", "| bar \\").mkString("\n")
+
+    TableParser.table.parseAll(input) match {
+      case Left(error) =>
+        val contexts = error.expected.toList.flatMap(_.context)
+        assert(clue(contexts).contains(TableError.UnterminatedRowContext))
+      case Right(table) => fail(s"Expected a parse error, but parsed $table")
+    }
+  }
+
+  test("inconsistent cell counts retain the inconsistent-cell-count context") {
+    val input = List("| foo | bar |", "| boz |").mkString("\n")
+
+    TableParser.table.parseAll(input) match {
+      case Left(error) =>
+        val contexts = error.expected.toList.flatMap(_.context)
+        assert(clue(contexts).contains(TableError.InconsistentCellCountContext))
+      case Right(table) => fail(s"Expected a parse error, but parsed $table")
+    }
+  }
 }

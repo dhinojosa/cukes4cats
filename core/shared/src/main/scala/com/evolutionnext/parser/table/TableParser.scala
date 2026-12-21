@@ -29,23 +29,44 @@ import com.evolutionnext.parser.CatsParseSupport.*
 object TableParser {
   private val pipe: P[Unit] = P.char('|').void
 
-  private val escapedPipe: P[Char] = P.string("\\|").as('|')
-  private val ordinaryCellCharacter: P[Char] =
+  private val escapedCellCharacter: P[String] =
+    (P.char('\\') *> P.charWhere(ch => ch != '\n' && ch != '\r')).map {
+      case 'n' => "\n"
+      case '|' => "|"
+      case '\\' => "\\"
+      case character => s"\\$character"
+    }
+
+  private val ordinaryCellCharacter: P[String] =
     P.charWhere(ch =>
       ch != '|' &&
         ch != '\n' &&
-        ch != '\r')
+        ch != '\r' &&
+        ch != '\\')
+      .map(_.toString)
 
   private val cellText: P0[String] =
-    (escapedPipe.backtrack | ordinaryCellCharacter).rep0.map(_.mkString.trim)
+    (escapedCellCharacter.backtrack | ordinaryCellCharacter).rep0.map(_.mkString.trim)
 
   private val cell: P[Cell] = (cellText.with1 <* pipe).map(Cell.apply)
 
+  private val rowStart: P[Unit] =
+    (wsp.rep0.void.with1 *> pipe).backtrack.withContext(TableError.ExpectedRowContext)
+
   private val row: P[Row] =
-    (wsp.rep0.void.with1 *> pipe *> cell.rep <* endOfLineOrInput)
-      .map(cells => Row(cells.toList: _*))
-      .withContext("row")
+    (rowStart *> (cell.backtrack.rep0 <* wsp.rep0 <* endOfLineOrInput)
+      .withContext(TableError.UnterminatedRowContext)).map(cells => Row(cells: _*))
 
   private[parser] val table: P[Table] =
-    row.backtrack.rep.map(rows => Table(rows.toList: _*)).withContext("table")
+    row.rep.flatMap { rows =>
+      val parsedRows = rows.toList
+      val expectedCellCount = parsedRows.head.cells.size
+      val hasConsistentCellCounts =
+        parsedRows.forall(_.cells.size == expectedCellCount)
+
+      if (hasConsistentCellCounts) P.pure(Table(parsedRows: _*))
+      else
+        P.failWith[Table]("inconsistent cell count within the table")
+          .withContext(TableError.InconsistentCellCountContext)
+    }
 }
