@@ -30,13 +30,14 @@ import com.evolutionnext.parser.step.StepParser.step
 
 object ScenarioOutlineParser {
   private val scenarioOutlineHeader: P[String] =
-    (wsp.rep0.void.with1 *> (P
-      .string("Scenario Outline:") *> text <* wsp.rep0.void <* endOfLine.void)).map(_.trim)
+    (wsp.rep0.void.with1 *> (P.string("Scenario Outline:") *> text <* wsp
+      .rep0
+      .void <* endOfLine.void)).map(_.trim).withContext("scenario-outline-header")
 
   private[parser] val scenarioOutline: P[FeatureElement.ScenarioOutline] =
     ((scenarioOutlineHeader <* endOfLine.rep0.void) ~ (step.backtrack.rep0 <* endOfLine
       .rep0
-      .void) ~ (examplesChoiceWithTable <* endOfLine.rep0.void).rep).map {
+      .void) ~ (examplesChoiceWithTable <* endOfLine.rep0.void).rep0).map {
       case ((scenarioOutlineHeader, steps), examples) =>
         ScenarioOutline(
           name = scenarioOutlineHeader,

@@ -72,7 +72,7 @@ object FeatureElement {
       tags: List[Tag],
       name: String,
       steps: List[Step],
-      examples: NonEmptyList[Example]
+      examples: List[Example]
   ) extends FeatureElement
 
   final case class Scenario(

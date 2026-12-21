@@ -250,10 +250,9 @@ class FeatureParserSuite extends CatsEffectSuite {
       assertEquals(steps, expected)
     }
 
-    def assertExamples(examples: NonEmptyList[Example]): Unit = {
+    def assertExamples(examples: List[Example]): Unit = {
       def row(values: String*): Row = Row(values.map(Cell.apply): _*)
-
-      val expected: NonEmptyList[Example] = NonEmptyList.of(
+      val expected: List[Example] = List.apply(
         Example(
           Some("Domestic"),
           Some(
@@ -273,7 +272,6 @@ class FeatureParserSuite extends CatsEffectSuite {
             ))
         )
       )
-
       assertEquals(examples, expected)
     }
 
