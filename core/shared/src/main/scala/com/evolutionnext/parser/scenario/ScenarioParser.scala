@@ -31,7 +31,7 @@ object ScenarioParser {
   private[parser] val scenarioHeader: P[String] =
     wsp.rep0.with1 *> (P.string("Scenario:") *> spaces0 *> text <* endOfLineOrInput)
       .map(_.trim)
-      .withContext("scenarioHeader")
+      .withContext("scenario-header")
 
   private val taggedScenario: P[Scenario] =
     (tagLine.backtrack.rep ~ scenarioHeader ~ step.repUntil0(scenarioHeader)).map {

@@ -109,4 +109,26 @@ class ScenarioParserSuite extends ScalaCheckSuite {
       case Left(parseError) => fail(ParserDiagnose.betterMessage(parseError))
     }
   }
+
+  test("a Scenario header without a colon retains its header context") {
+    val input = "Scenario Behavior to be specified"
+
+    ScenarioParser.scenario.parseAll(input) match {
+      case Left(error) =>
+        val contexts = error.expected.toList.flatMap(_.context)
+        assert(clue(contexts).contains("scenario-header"))
+      case Right(scenario) => fail(s"Expected parsing to fail, but parsed $scenario")
+    }
+  }
+
+  test("a misspelled Scenario header retains its header context") {
+    val input = "Scenaro: Behavior to be specified"
+
+    ScenarioParser.scenario.parseAll(input) match {
+      case Left(error) =>
+        val contexts = error.expected.toList.flatMap(_.context)
+        assert(clue(contexts).contains("scenario-header"))
+      case Right(scenario) => fail(s"Expected parsing to fail, but parsed $scenario")
+    }
+  }
 }
