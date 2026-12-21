@@ -21,6 +21,29 @@
 
 package com.evolutionnext.parser.examples
 
+import cats.data.NonEmptyList
+import cats.parse.Parser
+import cats.parse.Parser.Expectation.{OneOfStr, WithContext}
 import munit.ScalaCheckSuite
 
-class ExamplesErrorSuite extends ScalaCheckSuite {}
+class ExamplesErrorSuite extends ScalaCheckSuite {
+  test("convert an examples-header Parser.Error to InvalidHeader") {
+    val parserError: Parser.Error =
+      Parser.Error(
+        3,
+        NonEmptyList.one(WithContext("examples-header", OneOfStr(2, Nil)))
+      )
+
+    assertEquals(
+      ExamplesError.unapply(parserError),
+      Some(ExamplesError.InvalidError)
+    )
+  }
+
+  test("do not convert an unrelated Parser.Error") {
+    val parserError: Parser.Error =
+      Parser.Error(3, NonEmptyList.one(OneOfStr(2, Nil)))
+
+    assertEquals(ExamplesError.unapply(parserError), None)
+  }
+}
