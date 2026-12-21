@@ -140,4 +140,22 @@ class StepParserSuite extends ScalaCheckSuite {
     val result = StepParser.step.rep0.parseAll(text)
     assert(result.isRight)
   }
+
+  test("a misspelled Step keyword retains its Step keyword context") {
+    StepParser.step.parseAll("Givn a clown makes bread") match {
+      case Left(error) =>
+        val contexts = error.expected.toList.flatMap(_.context)
+        assert(clue(contexts).contains(StepError.KeywordContext))
+      case Right(step) => fail(s"Expected a parse error, but parsed $step")
+    }
+  }
+
+  test("a Step keyword without a separating space retains its Step keyword context") {
+    StepParser.step.parseAll("Givena clown makes bread") match {
+      case Left(error) =>
+        val contexts = error.expected.toList.flatMap(_.context)
+        assert(clue(contexts).contains(StepError.KeywordContext))
+      case Right(step) => fail(s"Expected a parse error, but parsed $step")
+    }
+  }
 }
