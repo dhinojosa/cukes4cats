@@ -23,14 +23,11 @@ package com.evolutionnext.parser.docstring
 import cats.parse.Rfc5234.*
 import cats.parse.{Parser0, Parser as P}
 import com.evolutionnext.gherkin.StepArgument.DocString
-import com.evolutionnext.parser.CatsParseSupport.{endOfLine, endOfLineOrInput, text}
+import com.evolutionnext.parser.CatsParseSupport.{endOfLine, endOfLineOrInput, nonNewline, text}
 
 object DocStringParser {
 
   private val delimiter = "\"\"\""
-
-  private val nonNewline: Char => Boolean =
-    ch => ch != '\r' && ch != '\n'
 
   private val contentLine: P[String] =
     P.charsWhile0(nonNewline).with1 <* endOfLine

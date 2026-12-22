@@ -27,7 +27,7 @@ object CatsParseSupport {
 
   private[parser] val spaces0: P0[Unit] = wsp.rep0.void
 
-  private val nonNewline: Char => Boolean =
+  private[parser] val nonNewline: Char => Boolean =
     ch => ch != '\n' && ch != '\r'
 
   private[parser] val text: P[String] =
