@@ -46,7 +46,7 @@ object DocStringParser {
 
   private val optionalMediaType: Parser0[Option[String]] = text.?
 
-  val openingLine: P[(Int, Option[String])] =
+  private val openingLine: P[(Int, Option[String])] =
     openingIndentation.with1 ~ (openingDelimiter *> optionalMediaType <* endOfLine)
 
   val docString: P[DocString] =
