@@ -21,4 +21,39 @@
 
 package com.evolutionnext.parser.languagedirective
 
-object LanguageDirectiveParser {}
+import cats.parse.Parser as P
+import cats.parse.Rfc5234.{alpha, wsp}
+import com.evolutionnext.parser.CatsParseSupport.endOfLineOrInput
+
+object LanguageDirectiveParser {
+  private val marker: P[Unit] =
+    P.char('#').void.withContext(LanguageDirectiveError.MarkerContext)
+
+  private val keyword: P[Unit] =
+    P.string("language").void.withContext(LanguageDirectiveError.KeywordContext)
+
+  private val separator: P[Unit] =
+    P.char(':').void.withContext(LanguageDirectiveError.ColonContext)
+
+  private val language: P[String] =
+    alpha
+      .orElse(P.charIn("-_"))
+      .rep
+      .string
+      .withContext(LanguageDirectiveError.IdentifierContext)
+
+  private val lineEnd =
+    endOfLineOrInput.withContext(LanguageDirectiveError.UnexpectedContentContext)
+
+  private[parser] val languageDirective: P[String] =
+    wsp.rep0.void.with1 *>
+      marker *>
+      wsp.rep0.void *>
+      keyword *>
+      wsp.rep0.void *>
+      separator *>
+      wsp.rep0.void *>
+      language <*
+      wsp.rep0.void <*
+      lineEnd
+}
