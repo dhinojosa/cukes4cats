@@ -29,9 +29,12 @@ object CommentParser {
   private val commentText =
     P.charsWhile0(nonNewline).void
 
+  private val marker: P[Unit] =
+    P.char('#').void.withContext("comment-marker")
+
   private[parser] val comment: P[Unit] =
     wsp.rep0.void.with1 *>
-      P.char('#') *>
+      marker *>
       commentText <*
       endOfLineOrInput
 }

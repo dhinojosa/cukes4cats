@@ -70,21 +70,29 @@ class CommentParserSuite extends ScalaCheckSuite {
     val commentText =
       Gen.listOf(Gen.alphaNumChar).map(_.mkString)
 
-    forAll(commentText) { generatedCommentText =>
-      val comment = s"# $generatedCommentText"
-
+    forAll(commentText) { comment =>
       assertEquals(
-        CommentParser.comment.parseAll(s"$comment\r\n"),
-        CommentParser.comment.parseAll(s"$comment\n")
+        CommentParser.comment.parseAll(s"# $comment\r\n"),
+        CommentParser.comment.parseAll(s"# $comment\n")
       )
     }
   }
 
   test("inline comments are rejected") {
-    assert(CommentParser.comment.parseAll("Scenario: A scenario # comment").isLeft)
+    CommentParser.comment.parseAll("Scenario: A scenario # comment") match {
+      case Left(error) =>
+        val contexts = error.expected.toList.flatMap(_.context)
+        assert(clue(contexts).contains("comment-marker"))
+      case Right(result) => fail(s"Expected a parse error, but parsed $result")
+    }
   }
 
   test("text without a comment marker is rejected") {
-    assert(CommentParser.comment.parseAll("a comment").isLeft)
+    CommentParser.comment.parseAll("a comment") match {
+      case Left(error) =>
+        val contexts = error.expected.toList.flatMap(_.context)
+        assert(clue(contexts).contains("comment-marker"))
+      case Right(result) => fail(s"Expected a parse error, but parsed $result")
+    }
   }
 }
