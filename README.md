@@ -111,6 +111,20 @@ The glue registry owns meaning.
 
 The runner owns execution.
 
+## Test Layout
+
+The `core` module contains focused unit tests, property tests, parser-context tests,
+and error-ADT tests. These tests use small inline inputs and run on both the JVM
+and Scala.js.
+
+The JVM-only `integration-tests` module contains complete Gherkin documents,
+resource loading, and end-to-end `FeatureParser` tests that exercise multiple
+parser components together. New `.feature` fixtures belong in
+`integration-tests/src/test/resources` rather than in `core`.
+
+Both modules run under the normal `sbt verify` command for every supported Scala
+version.
+
 ## Compilation
 
 ```text

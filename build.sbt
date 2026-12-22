@@ -45,7 +45,7 @@ ThisBuild / githubWorkflowGeneratedCI ~= (_.map {
   case job => job
 })
 
-lazy val root = tlCrossRootProject.aggregate(core)
+lazy val root = tlCrossRootProject.aggregate(core, integrationTests)
 
 lazy val core = crossProject(JVMPlatform, JSPlatform)
   .in(file("core"))
@@ -56,6 +56,19 @@ lazy val core = crossProject(JVMPlatform, JSPlatform)
       "org.typelevel" %% "cats-core" % "2.13.0",
       "org.typelevel" %% "cats-effect" % "3.7.0",
       "org.typelevel" %% "cats-parse" % "1.1.0",
+      "org.scalameta" %% "munit" % "1.3.6" % Test,
+      "org.typelevel" %% "munit-cats-effect" % "2.2.1" % Test,
+      "org.scalameta" %% "munit-scalacheck" % "1.3.0" % Test
+    )
+  )
+
+lazy val integrationTests = project
+  .in(file("integration-tests"))
+  .dependsOn(core.jvm)
+  .settings(
+    name := "integration-tests",
+    publish / skip := true,
+    libraryDependencies ++= Seq(
       "org.scalameta" %% "munit" % "1.3.6" % Test,
       "org.typelevel" %% "munit-cats-effect" % "2.2.1" % Test,
       "org.scalameta" %% "munit-scalacheck" % "1.3.0" % Test
